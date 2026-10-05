@@ -1,1 +1,12 @@
 data/
+*.pt
+*.zip
+*.npy
+cv_private/
+colab_private_package/
+CV_Classroom_Submission/
+CV_Classroom_Submission_LIGHT_no_model/
+node_modules/
+__pycache__/
+*.pyc
+.*.pt.*
