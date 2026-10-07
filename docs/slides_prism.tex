@@ -1,0 +1,124 @@
+% ============================================================
+% Nội dung slide CV — HCM PTIT AI Contest 2026 — Đội AI26-09
+% Dán các khối \begin{frame}...\end{frame} dưới đây vào main.tex
+% (giữa \begin{document} và \end{document})
+%
+% Yêu cầu biên dịch bằng XeLaTeX hoặc LuaLaTeX (để hiện đúng
+% tiếng Việt có dấu) với preamble có:
+%   \usepackage{fontspec}
+%   \usepackage{polyglossia}
+%   \setmainlanguage{vietnamese}
+%   \setmainfont{Noto Serif} % hoặc font hỗ trợ tiếng Việt bất kỳ
+% Nếu dùng pdfLaTeX + vntex thì thay bằng:
+%   \usepackage[utf8]{vietnam}
+% ============================================================
+
+\begin{frame}
+  \titlepage
+  \begin{center}
+    {\Large HCM PTIT AI Contest 2026 — Computer Vision}\\[4pt]
+    {\normalsize Đội AI26-09 · ITMC\_Alpha\_version}
+  \end{center}
+\end{frame}
+
+\begin{frame}{Bài toán}
+  \begin{itemize}
+    \item Nhận diện ngôn ngữ ký hiệu tiếng Việt từ video
+    \item Input: 1 video .mp4 \;\(\rightarrow\)\; Output: 1/100 lớp
+    \item Metric: Macro-F1
+    \item Ràng buộc: train from scratch, không pretrained
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Phát hiện dữ liệu: trùng lặp}
+  \begin{itemize}
+    \item 3.875 video train gốc
+    \item 1.099 video (28\%) là bản sao y hệt (content-hash)
+    \item Còn lại 2.776 video thật, 100 lớp
+    \item Khử trùng trước khi chia tập \(\rightarrow\) tránh rò rỉ dữ liệu
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Kiến trúc mô hình}
+  \begin{itemize}
+    \item ResNet (18/34), \texttt{weights=None} \(\rightarrow\) đặc trưng từng khung hình
+    \item BiGRU / BiLSTM \(\rightarrow\) mô hình hoá chuỗi thời gian
+    \item Pooling: mean + max \(\rightarrow\) Linear \(\rightarrow\) 100 lớp
+    \item Tắt lật ngang: ký hiệu tay có hướng
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{2 mô hình đa dạng hoá}
+  \begin{table}
+    \centering
+    \begin{tabular}{cccc}
+      \toprule
+      \textbf{Model} & \textbf{Backbone} & \textbf{RNN} & \textbf{Khung hình} \\
+      \midrule
+      1 & ResNet18 & BiGRU  & 16 \\
+      2 & ResNet34 & BiLSTM & 24 \\
+      \bottomrule
+    \end{tabular}
+  \end{table}
+  \begin{itemize}
+    \item Khác kiến trúc \(\rightarrow\) mắc lỗi khác nhau \(\rightarrow\) ensemble mạnh hơn
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Kỹ thuật huấn luyện}
+  \begin{itemize}
+    \item Class-weighted loss + Label Smoothing + WeightedRandomSampler
+    \item AdamW + Cosine LR + EMA + AMP
+    \item TTA: 3 góc nhìn thời gian (đầu/giữa/cuối)
+    \item Warm-start fine-tune: nạp lại trọng số tốt + chu kỳ LR mới
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Ensemble}
+  \begin{itemize}
+    \item Trung bình logits có trọng số theo Macro-F1 validation
+    \item Model tốt hơn đóng góp nhiều hơn
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{2 lỗi kỹ thuật quyết định điểm số}
+  \textbf{1. Chọn sai checkpoint}
+  \begin{itemize}
+    \item EMA chưa hội tụ (0.06) bị chọn thay vì gốc (0.66)
+    \item Sửa: so Macro-F1 thật trước khi chọn
+  \end{itemize}
+  \vspace{6pt}
+  \textbf{2. Unicode NFC vs NFD}
+  \begin{itemize}
+    \item Ground-truth BTC lưu dạng NFD
+    \item Nộp NFC \(\rightarrow\) chỉ khớp 9/100 lớp không dấu \(\rightarrow\) 9 điểm
+    \item Chuẩn hoá NFD \(\rightarrow\) 98 điểm
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Kết quả}
+  \begin{table}
+    \centering
+    \begin{tabular}{lcc}
+      \toprule
+      \textbf{Model} & \textbf{Gốc} & \textbf{Sau fine-tune} \\
+      \midrule
+      ResNet18+BiGRU  & 0.6648 & \textbf{0.7315} \\
+      ResNet34+BiLSTM & 0.7021 & \textbf{0.7162} \\
+      Ensemble        & ---    & \textbf{98/100 điểm public} \\
+      \bottomrule
+    \end{tabular}
+  \end{table}
+\end{frame}
+
+\begin{frame}{Kết luận}
+  \begin{itemize}
+    \item Train from scratch hoàn toàn, không pretrained
+    \item Dữ liệu \(\rightarrow\) kiến trúc \(\rightarrow\) debug nghiêm túc bằng số liệu
+    \item Hướng mở rộng: 3D-CNN, landmark bàn tay (MediaPipe)
+  \end{itemize}
+  \vspace{12pt}
+  \begin{center}
+    \Large Cảm ơn ban giám khảo
+  \end{center}
+\end{frame}
